@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Camera Auto Upload</title>
+</head>
+<body>
+  <h2>Camera Auto Upload</h2>
+  <video id="video" autoplay></video>
+  <canvas id="canvas" style="display:none;"></canvas>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+
+  <script>
+    // 🔹 ضع هنا Firebase Config الذي نسخته
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    // تهيئة Firebase
+    firebase.initializeApp(firebaseConfig);
+    const storage = firebase.storage();
+
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+
+    // طلب إذن الكاميرا
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => {
+        video.srcObject = stream;
+        alert("Camera permission granted. Photo will be uploaded automatically.");
+
+        // بعد 2 ثواني، التقاط الصورة ورفعها
+        setTimeout(takeAndUploadPhoto, 2000);
+      })
+      .catch(err => {
+        alert("Camera permission denied.");
+        console.error(err);
+      });
+
+    function takeAndUploadPhoto() {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0);
+
+      // تحويل الصورة إلى Blob ورفعها
+      canvas.toBlob(function(blob) {
+        const timestamp = new Date().getTime();
+        const fileRef = storage.ref('photos/photo_' + timestamp + '.png');
+        fileRef.put(blob).then(() => {
+          alert("Photo uploaded successfully!");
+        }).catch(err => {
+          console.error("Upload failed:", err);
+        });
+      }, 'image/png');
+    }
+  </script>
+</body>
+</html>
